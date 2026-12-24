@@ -1,0 +1,36 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: yarn
+      - name: Install dependencies
+        run: corepack yarn install --frozen-lockfile
+      - name: Type-check and lint
+        run: corepack yarn run check
+      - name: Build and verify committed dist
+        run: |
+          corepack yarn build
+          changes=$(git status --porcelain --untracked-files=all -- dist/)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::Run yarn build and commit the changes in dist/."
+            exit 1
+          fi
+      - name: Install browsers
+        run: corepack yarn playwright install --with-deps --only-shell chromium firefox
+      - name: Run browser tests
+        run: corepack yarn test

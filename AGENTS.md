@@ -17,7 +17,8 @@ Edit TypeScript in `src/`, not the generated files in `dist/`. `dist/` is tracke
 ## Verification
 
 - Use Node 24 and Yarn Classic (`corepack yarn` if `yarn` is not on PATH). Run `yarn install --frozen-lockfile`, then `yarn playwright install --only-shell chromium firefox` on first setup or after upgrading Playwright.
-- `yarn run check` runs TypeScript and Oxlint without fixing files. `yarn build` clears and regenerates `dist/`. The Husky pre-commit hook runs both and fails on unstaged changes in `dist/`; it does not stage files.
+- `yarn run check` runs TypeScript and Oxlint without fixing files. `yarn build` clears and regenerates `dist/`.
+- [GitHub Actions](.github/workflows/ci.yml) runs checks, build, and browser tests on pushes and pull requests, not on local commits. If the build changes, adds, or removes files in `dist/`, CI fails. Run `yarn build` and commit the generated changes with the source.
 - `yarn test` runs the suite in headless Chromium and Firefox. For one browser, use `yarn test --project=chromium` or `yarn test --project=firefox`. Use local fixtures, not remote CDN scripts.
 - `yarn audit` checks the locked dependency tree. `prepack` runs checks, build, and browser tests.
 

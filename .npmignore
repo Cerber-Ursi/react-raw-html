@@ -2,7 +2,7 @@
 /.idea/
 /test/
 /tsconfig.build.json
-/.husky/
+/.github/
 /.editorconfig
 /vitest.config.mts
 /tsconfig.json
