@@ -1,95 +1,82 @@
-// tslint:disable:no-console
-
-import { html } from "common-tags";
-import "jasmine";
-import * as React from "react";
-import * as ReactDOM from "react-dom";
+import { StrictMode } from "react";
+import { flushSync } from "react-dom";
+import { createRoot, type Root } from "react-dom/client";
 import { UnreachableError } from "unreachable-ts";
-import { HTMLComponent, ScriptBehaviour } from "../src";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HTMLComponent, type ScriptBehaviour } from "../src";
 import { ErrorBoundary } from "./ErrorBoundary";
 
-function container() {
-    return document.querySelector("#container") as HTMLDivElement;
-}
-
-const render = (rawHTML: string, scripts?: ScriptBehaviour, onCatch?: (error: Error) => void) => ReactDOM.render(
-    <ErrorBoundary onError={onCatch}><HTMLComponent rawHTML={rawHTML} onScript={scripts}/></ErrorBoundary>,
-    container(),
-);
-
-const loadSelector = async (selector: string) => {
-    let element = container().querySelector(selector);
-    if (element === null) {
-        await skipFrame();
-        element = container().querySelector(selector);
-    }
-    expect(element).not.toBe(null);
-    await new Promise((ok) => element!.addEventListener("load", ok));
-};
-const skipFrame = async () => await new Promise((ok) => setTimeout(ok, 1));
-
-function checkNode<T, C extends new (...args: any[]) => T>(
-    node: T,
-    klass: C,
-    props: { [K in keyof InstanceType<C>]?: InstanceType<C>[K] },
-) {
-    expect(node.constructor).toBe(klass);
-    Object.entries(props).forEach(([name, value]) => expect(node[name as keyof T]).toBe(value));
-}
+let container: HTMLDivElement;
+let root: Root;
 
 beforeEach(() => {
-    document.body.innerHTML = '<div id="container"></div>';
+    container = document.createElement("div");
+    container.id = "container";
+    document.body.appendChild(container);
+    root = createRoot(container);
 });
+
+afterEach(() => {
+    root.unmount();
+    container.remove();
+});
+
+function render(rawHTML: string, onScript?: ScriptBehaviour, onError?: (error: Error) => void) {
+    flushSync(() => root.render(
+        <StrictMode>
+            <ErrorBoundary onError={onError}>
+                <HTMLComponent rawHTML={rawHTML} onScript={onScript}/>
+            </ErrorBoundary>
+        </StrictMode>,
+    ));
+}
+
+function checkNode<T extends Element>(node: Element, klass: new () => T, props: Partial<T>) {
+    expect(node.constructor).toBe(klass);
+    for (const [name, value] of Object.entries(props)) {
+        expect(node).toHaveProperty(name, value);
+    }
+}
 
 describe("Generally", () => {
     it("should shallowly render raw HTML", () => {
-        render(html`
+        render(`
             <div>Text in div</div>
             <span>Text in span</span>
         `);
-        const nodes = container().children;
+        const nodes = container.children;
         checkNode(nodes[0], HTMLDivElement, {textContent: "Text in div"});
         checkNode(nodes[1], HTMLSpanElement, {textContent: "Text in span"});
     });
 
     it("should render HTML elements with attributes", () => {
-        render(html`
+        render(`
             <div align="right">Text in div</div>
             <span draggable="false">Text in span</span>
             <a href="http://google.com/">Link to Google</a>
         `);
-        const nodes = container().children;
+        const nodes = container.children;
         checkNode(nodes[0], HTMLDivElement, {align: "right"});
         checkNode(nodes[1], HTMLSpanElement, {draggable: false});
         checkNode(nodes[2], HTMLAnchorElement, {href: "http://google.com/"});
-
-        // note the difference (trailing slash)
-        expect((nodes[2] as HTMLAnchorElement).href).not.toBe("http://google.com");
     });
 
     it("should render raw HTML two levels deep", () => {
-        render(html`
+        render(`
             <div>
-                <div id="inner">
-                    Text in inner div
-                </div>
+                <div id="inner">Text in inner div</div>
             </div>
         `);
-        const inner = container().querySelector("#inner");
-        expect(inner).not.toBeNull();
-        expect(inner!.textContent!.trim()).toBe("Text in inner div");
+        expect(container.querySelector("#inner")?.textContent).toBe("Text in inner div");
     });
 
-    it("should render entire page", () => {
-        render(html`
+    it("should render entire page", async () => {
+        render(`
             <!DOCTYPE html>
             <html>
                 <head>
                     <title>Test page</title>
-                    <link
-                        href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css"
-                        rel="stylesheet"
-                    />
+                    <link href="/grid.css" rel="stylesheet"/>
                 </head>
                 <body>
                     <div style="width: 100px;">
@@ -98,144 +85,90 @@ describe("Generally", () => {
                 </body>
             </html>
         `);
-        const inner = container().querySelector("#inner") as HTMLDivElement;
-        expect(inner).not.toBeNull();
-        // expect(getComputedStyle(inner).getPropertyValue("width")).toBe("50px"); - TODO
+        const inner = container.querySelector("#inner")!;
+        await expect.poll(() => getComputedStyle(inner).width).toBe("50px");
     });
 
     it("should render raw HTML deeply", () => {
-        render(html`
+        render(`
             <div>
                 <a id="link" href="https://github.com/Cerberuser/react-raw-html">
-                    <img
-                        src="https://github.githubassets.com/images/modules/logos_page/GitHub-Logo.png"
-                        alt="GitHub Logo"
-                    />
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="GitHub Logo"/>
                     Raw HTML React renderer on GitHub
                 </a>
                 <div id="inner">
-                    <span style="align-content: baseline; display: none;">
-                        Hidden text, not for customers' use
-                    </span>
-                    <b>
-                        <i>
-                            Highly emphasized text
-                        </i>
-                    </b>
+                    <span style="align-content: baseline; display: none;">Hidden text</span>
+                    <b><i>Highly emphasized text</i></b>
                 </div>
             </div>
         `);
-        const inner = container().querySelector("#inner");
-        expect(inner).not.toBeNull();
-        // TODO write full test
+        const link = container.querySelector<HTMLAnchorElement>("#link")!;
+        expect(link.href).toBe("https://github.com/Cerberuser/react-raw-html");
+        expect(link.querySelector("img")?.alt).toBe("GitHub Logo");
+        const span = container.querySelector<HTMLSpanElement>("#inner > span")!;
+        expect(span.textContent).toBe("Hidden text");
+        expect(span.style.alignContent).toBe("baseline");
+        expect(span.style.display).toBe("none");
+        expect(container.querySelector("#inner > b > i")?.textContent).toBe("Highly emphasized text");
     });
-
 });
 
 describe("Script handling types", () => {
-    beforeEach(() => window.onerror = () => {/**/
-    });
+    const script = '<script>document.getElementById("container").className += "ran";</script>';
 
     it("should by default render inline scripts as text", () => {
-        render(html`
-            <script>window.__testVar__ = 1;</script>
-        `);
-        expect((window as any).__testVar__).not.toBeDefined();
-        expect(container().textContent!.trim()).toBe("<script>window.__testVar__ = 1;</script>");
+        render(script);
+        expect(container.className).toBe("");
+        expect(container.textContent).toBe(script);
     });
 
     it("should render inline scripts as text when asked so", () => {
-        render(html`
-            <script>window.__testVarAsText__ = 1;</script>
-        `, "asText");
-        expect((window as any).__testVarAsText__).not.toBeDefined();
-        expect(container().innerText.trim()).toBe("<script>window.__testVarAsText__ = 1;</script>");
+        render(script, "asText");
+        expect(container.className).toBe("");
+        expect(container.innerText).toBe(script);
     });
 
-    it("should execute inline scripts when asked so", async () => {
-        render(html`
-            <script id="script">window.__testVarRun__ = 1;</script>
-        `, "run");
-        await skipFrame();
-        expect((window as any).__testVarRun__).toBe(1);
+    it("should execute inline scripts once even in Strict Mode", async () => {
+        render(script, "run");
+        await expect.poll(() => container.className).toBe("ran");
     });
 
     it("should omit inline scripts when asked so", () => {
-        render(html`
-            <script>window.__testVarOmit__ = 1;</script>
-        `, "omit");
-        expect((window as any).__testVarOmit__).not.toBeDefined();
-        expect(container().innerHTML.trim()).toBe("");
+        render(script, "omit");
+        expect(container.className).toBe("");
+        expect(container.innerHTML).toBe("");
     });
 
     it("should error on inline scripts when asked so", () => {
-        const onError = jasmine.createSpy();
-        render(html`
-            <script>window.__testVarError__ = 1;</script>
-        `, "error", onError);
+        const onError = vi.fn();
+        render(script, "error", onError);
         expect(onError).toHaveBeenCalledWith(new Error("Script tags are not allowed here"));
     });
 
-    it("should error on inline scripts if don't know what to do", () => {
-        const onError = jasmine.createSpy();
-        render(html`
-            <script>window.__testVarError__ = 1;</script>
-        `, "gibberish" as any, onError);
-        expect(onError).toHaveBeenCalledWith(new UnreachableError("onScript prop value is unexpected: \"gibberish\""));
+    it("should error on an unexpected script policy", () => {
+        const onError = vi.fn();
+        render(script, "gibberish" as ScriptBehaviour, onError);
+        expect(onError).toHaveBeenCalledWith(new UnreachableError('onScript prop value is unexpected: "gibberish"'));
     });
-
 });
 
-describe("Script running types", () => {
+describe("External scripts", () => {
+    const first = '<script src="/append.js?first" data-value="first"></script>';
+    const second = '<script src="/append.js?second" data-value="second"></script>';
+    const inline = '<script>document.getElementById("test").append("inline");</script>';
 
-    beforeEach(() => {
-        if ("$" in window) {
-            delete (window as any).$;
-        }
+    it("fetches a script and preserves its attributes", async () => {
+        render(`<div id="test"></div>${first}`, "run");
+        await expect.poll(() => container.querySelector("#test")?.textContent).toBe("first");
     });
 
-    it("should fetch script from the CDN", async () => {
-        render(html`
-            <div id="test"></div>
-            <script id="script" type="text/javascript" src="https://code.jquery.com/jquery-3.4.1.slim.min.js?test1">
-            </script>
-        `, "run");
-        await loadSelector("#script");
-        await skipFrame();
-        expect((window as any).$).toBeDefined();
-        expect((window as any).$("#test")[0]).toBe(container().querySelector("#test"));
+    it("waits for an external script before executing inline code", async () => {
+        render(`<div id="test"></div>${first}${inline}`, "run");
+        await expect.poll(() => container.querySelector("#test")?.textContent).toBe("firstinline");
     });
 
-    it("should see script from the CDN in the consecutive script tags", async () => {
-        render(html`
-            <div id="test"></div>
-            <script id="script" type="text/javascript" src="https://code.jquery.com/jquery-3.4.1.slim.min.js?test2">
-            </script>
-            <script id="second-script">$("#test")[0].innerText = "Test text";</script>
-        `, "run");
-        await loadSelector("#script");
-        await skipFrame();
-        expect((window as any).$).toBeDefined();
-        expect((window as any).$("#test")[0].innerText).toBe("Test text");
+    it("executes consecutive external scripts and inline code in order", async () => {
+        render(`<div id="test"></div>${first}${second}${inline}`, "run");
+        await expect.poll(() => container.querySelector("#test")?.textContent).toBe("firstsecondinline");
     });
-
-    it("should see script from the CDN in the consecutive script from the CDN", async () => {
-        render(html`
-            <div id="test"></div>
-            <script id="script" type="text/javascript" src="https://code.jquery.com/jquery-3.4.1.slim.min.js?test3">
-            </script>
-            <script
-                id="second-script"
-                type="text/javascript"
-                src="https://cdn.jsdelivr.net/npm/jquery-once@2.2.3/jquery.once.min.js"
-            ></script>
-            <script id="third-script">$("#test").once("test")[0].innerText = "Test text";</script>
-        `, "run");
-        await loadSelector("#script");
-        await loadSelector("#second-script");
-        await skipFrame();
-        expect((window as any).$).toBeDefined();
-        expect((window as any).$("#test").findOnce("test")[0].innerText).toBe("Test text");
-    });
-
 });

@@ -1,16 +1,11 @@
 "use strict";
-var __importStar = (this && this.__importStar) || function (mod) {
-    if (mod && mod.__esModule) return mod;
-    var result = {};
-    if (mod != null) for (var k in mod) if (Object.hasOwnProperty.call(mod, k)) result[k] = mod[k];
-    result["default"] = mod;
-    return result;
-};
 Object.defineProperty(exports, "__esModule", { value: true });
-const React = __importStar(require("react"));
+exports.HTMLComponent = void 0;
+const jsx_runtime_1 = require("react/jsx-runtime");
+const react_1 = require("react");
 const unreachable_ts_1 = require("unreachable-ts");
 const Script_1 = require("./Script");
-class HTMLComponent extends React.Component {
+class HTMLComponent extends react_1.Component {
     constructor() {
         super(...arguments);
         this.scriptLoaders = [];
@@ -24,7 +19,7 @@ class HTMLComponent extends React.Component {
                     case HTMLHtmlElement:
                     case HTMLHeadElement:
                     case HTMLBodyElement:
-                        childComponent = React.Fragment;
+                        childComponent = react_1.Fragment;
                         break;
                     case HTMLTitleElement:
                         return null; // don't use it at all
@@ -32,7 +27,7 @@ class HTMLComponent extends React.Component {
                         childComponent = child.tagName.toLowerCase();
                 }
                 const props = Object.assign({ children: child.childNodes.length > 0 ? Array.from(child.childNodes).map(this.mapChild) : null, key: child.tagName + "-" + index }, this.mapAttributes(child));
-                return React.createElement(childComponent, props);
+                return (0, react_1.createElement)(childComponent, props);
             }
             else if (child instanceof Text) {
                 const text = child.textContent;
@@ -50,7 +45,7 @@ class HTMLComponent extends React.Component {
                         const style = Array.from(styleDeclaration)
                             .reduce((obj, key) => {
                             const newKey = key.replace((/-(.)/g), (match) => match[1].toUpperCase());
-                            return (Object.assign({}, obj, { [newKey]: styleDeclaration[key] }));
+                            return (Object.assign(Object.assign({}, obj), { [newKey]: styleDeclaration[key] }));
                         }, {});
                         return { style };
                     case "class":
@@ -59,7 +54,7 @@ class HTMLComponent extends React.Component {
                         return { [attr.name]: attr.value };
                 }
             };
-            return Array.from(child.attributes).reduce((obj, prop) => (Object.assign({}, obj, mapAttr(prop))), {});
+            return Array.from(child.attributes).reduce((obj, prop) => (Object.assign(Object.assign({}, obj), mapAttr(prop))), {});
         };
         this.scriptRender = (index, script) => {
             switch (this.props.onScript) {
@@ -68,7 +63,7 @@ class HTMLComponent extends React.Component {
                     const defer = {};
                     defer.promise = new Promise((ok) => defer.callback = ok);
                     this.scriptLoaders.push(defer);
-                    return (React.createElement(Script_1.Script, { loaders: existingLoaders, defer: defer, key: "script-" + index, rawTag: script }));
+                    return ((0, jsx_runtime_1.jsx)(Script_1.Script, { loaders: existingLoaders, defer: defer, rawTag: script }, "script-" + index));
                 case "asText":
                     return script.outerHTML;
                 case "omit":
@@ -76,13 +71,13 @@ class HTMLComponent extends React.Component {
                 case "error":
                     throw new Error("Script tags are not allowed here");
                 default:
-                    return unreachable_ts_1.unreachable(this.props.onScript, "onScript prop value is unexpected: " + JSON.stringify(this.props.onScript));
+                    return (0, unreachable_ts_1.unreachable)(this.props.onScript, "onScript prop value is unexpected: " + JSON.stringify(this.props.onScript));
             }
         };
     }
     render() {
         this.scriptLoaders = [];
-        return React.createElement(React.Fragment, null, this.parseHTML());
+        return (0, jsx_runtime_1.jsx)(react_1.Fragment, { children: this.parseHTML() });
     }
     parseHTML() {
         const div = document.createElement("div");
@@ -90,8 +85,8 @@ class HTMLComponent extends React.Component {
         return Array.from(div.childNodes).map(this.mapChild);
     }
 }
+exports.HTMLComponent = HTMLComponent;
 HTMLComponent.defaultProps = {
     onScript: "asText",
 };
-exports.HTMLComponent = HTMLComponent;
 //# sourceMappingURL=HTMLComponent.js.map

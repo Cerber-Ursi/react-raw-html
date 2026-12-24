@@ -10,21 +10,24 @@ This repository is the source of the npm package `react-typescript-raw-html`, a 
 | Change node or attribute conversion, or script policy | [`src/components/HTMLComponent.tsx`](src/components/HTMLComponent.tsx) parses HTML via `innerHTML` on a detached `<div>`, recursively maps its children, and dispatches `onScript`. |
 | Change script insertion or load ordering | [`src/components/Script.tsx`](src/components/Script.tsx) copies script text and attributes into a new element and appends it to a placeholder `<div>` from `componentDidMount`. `HTMLComponent.scriptRender` supplies the ordering promises. |
 | Add a regression test | [`test/HTMLComponent.test.tsx`](test/HTMLComponent.test.tsx) tests DOM output, script policies, and load order against `src/`. [`test/ErrorBoundary.tsx`](test/ErrorBoundary.tsx) captures render errors for assertions. |
-| Change build or test tooling | [`tsconfig.json`](tsconfig.json) is shared by the build and Karma; [`tsconfig.build.json`](tsconfig.build.json) excludes tests. [`karma.conf.js`](karma.conf.js) configures Jasmine and `karma-typescript` in real browsers. |
+| Change build or test tooling | [`tsconfig.json`](tsconfig.json) checks source and tests; [`tsconfig.build.json`](tsconfig.build.json) emits only `src/`. [`vitest.config.mts`](vitest.config.mts) configures Vitest Browser Mode with Playwright and serves [`test/fixtures/`](test/fixtures/) locally. |
 
 Edit TypeScript in `src/`, not the generated files in `dist/`. `dist/` is tracked and is what package consumers run. After source changes, rebuild and check the generated JavaScript, declarations, and source maps for drift.
 
 ## Verification
 
-- Use Yarn Classic (`yarn.lock` v1): `yarn install --frozen-lockfile`. Keep the pinned TypeScript 3.4 and React/ReactDOM 16.8 versions when checking existing behavior.
-- `yarn build` clears and regenerates `dist/`. It does not run tests.
-- `yarn test` runs Karma once (port 9876) with Chrome and Firefox. For one browser without a display, use `yarn test --browsers ChromeHeadless` or `yarn test --browsers FirefoxHeadless`. Set `CHROME_BIN` or `FIREFOX_BIN` if needed. The external-script tests load jQuery and jquery-once from `code.jquery.com` and `cdn.jsdelivr.net`; network failures can cause timeouts.
-- `yarn run tslint --project .` lints without modifying files. `yarn run check` applies fixes. The Husky pre-commit hook runs check, build, then `yarn git-add`, which stages files broadly; avoid invoking that helper for routine verification.
-- `prepack` runs tests but does not build. Regenerate `dist/` before packaging runtime changes.
+- Use Node 24 and Yarn Classic (`corepack yarn` if `yarn` is not on PATH). Run `yarn install --frozen-lockfile`, then `yarn playwright install --only-shell chromium firefox` on first setup or after upgrading Playwright.
+- `yarn run check` runs TypeScript and Oxlint without fixing files. `yarn build` clears and regenerates `dist/`. The Husky pre-commit hook runs both and fails on unstaged changes in `dist/`; it does not stage files.
+- `yarn test` runs the suite in headless Chromium and Firefox. For one browser, use `yarn test --project=chromium` or `yarn test --project=firefox`. Use local fixtures, not remote CDN scripts.
+- `yarn audit` checks the locked dependency tree. `prepack` runs checks, build, and browser tests.
+
+## React compatibility
+
+The package uses `react/jsx-runtime`, available from React 16.14 in the 16.x line. The development pair is React/React DOM 19. To check older runtimes, use a disposable copy with `yarn add --dev --exact react@16.14.0 react-dom@16.14.0` and `yarn test`; repeat with 17.0.2 and 18.3.1. Keep the main lockfile unchanged. Vitest aliases `react-dom/client` to [the legacy test adapter](test/legacyRoot.js) only for 16 and 17. React 18+ tests use the real `createRoot`.
 
 ## Behavior to preserve and gaps to test
 
 - Rendering depends on the browser's fragment parser and `document`. It is not React SSR, a full-document renderer, or an HTML sanitizer. The mapper converts `class` to `className`, turns inline styles into a React style object, and drops whitespace-only text nodes. Most other attributes are passed as strings.
-- Keep the four `onScript` modes distinct; `asText` is the JSX default. `run` uses `ReactDOM.findDOMNode`, removed in React 19. Script insertion is mount-only, so a `rawHTML` update doesn't rerun a script component that React reuses.
+- Keep the four `onScript` modes distinct; `asText` is the JSX default. `run` uses a DOM ref and guards against duplicate insertion when Strict Mode replays mounts. Script insertion is mount-only, so a `rawHTML` update doesn't rerun a script component that React reuses.
 - Script ordering spans the recursive walk of one `HTMLComponent` render. Each `run` script receives every preceding script's promise, not just its direct predecessor: an inline script resolves its promise before it waits to be inserted. External scripts resolve their promise on `load` only, so a failed load can block later scripts.
-- The current suite covers basic and nested markup, all script policies, and successful inline/external sequencing. It does not cover failed external loads or updates to an already-mounted script. Prefer local fixtures for new loading tests so they do not depend on a CDN.
+- The current suite covers basic and nested markup, all script policies, and successful inline/external sequencing. It does not cover failed external loads or updates to an already-mounted script.

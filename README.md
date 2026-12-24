@@ -2,11 +2,10 @@
 
 ## How to?
 
-Install `react-typescript-raw-html` in an app with `react` and `react-dom`. Then, with React 16 and a `<div id="container"></div>` on the page:
+Install `react-typescript-raw-html` in an app with matching versions of `react` and `react-dom`. Then, with React 18 or 19 and a `<div id="container"></div>` on the page:
 
 ```tsx
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { HTMLComponent } from 'react-typescript-raw-html';
 
 const html = `
@@ -16,8 +15,12 @@ const html = `
 `;
 const container = document.querySelector('#container');
 
-ReactDOM.render(<HTMLComponent rawHTML={html}/>, container);
+if (container) {
+    createRoot(container).render(<HTMLComponent rawHTML={html}/>);
+}
 ```
+
+Still on React 16.14 or 17? Use `render` from `react-dom` instead: `render(<HTMLComponent rawHTML={html}/>, container)`.
 
 By default, scripts are shown as text (`onScript="asText"`). To run scripts from trusted HTML, use `onScript="run"`. Use `onScript="omit"` to skip script tags or `onScript="error"` to throw when one is found.
 
@@ -42,7 +45,7 @@ Although, you shouldn't worry about these cases. I should.
 
 ### Will it work in any possible case? Is it production-ready?
 
-It needs to be thoroughly tested, so I can't guarantee this for now. The component runs in the browser, not during React server-side rendering. The `run` mode doesn't work with React 19.
+It needs to be thoroughly tested, so I can't guarantee this for now. The component runs in the browser, not during React server-side rendering.
 
 **Only pass trusted HTML.** This package is not a sanitizer: skipping or rejecting `<script>` tags doesn't make other markup safe.
 

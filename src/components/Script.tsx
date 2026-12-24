@@ -1,33 +1,39 @@
-import * as React from "react";
-import * as ReactDOM from "react-dom";
+import { Component, createRef } from "react";
+import type { ReactElement } from "react";
 
 interface IScriptProps {
     rawTag: HTMLScriptElement;
-    loaders: Array<Promise<any>>;
+    loaders: Array<Promise<void>>;
     defer: { callback: () => void; };
 }
 
-export class Script extends React.Component<IScriptProps> {
+export class Script extends Component<IScriptProps> {
 
-    render() {
-        return <div/>;
+    private readonly container = createRef<HTMLDivElement>();
+    private inserted = false;
+
+    render(): ReactElement {
+        return <div ref={this.container}/>;
     }
 
     async componentDidMount() {
-        const node = ReactDOM.findDOMNode(this) as Element;
         const script = document.createElement("script");
         script.textContent = this.props.rawTag.textContent;
         for (const prop of this.props.rawTag.attributes) {
             script.setAttribute(prop.name, prop.value);
         }
-        node.innerHTML = "";
         if (script.src) {
             script.addEventListener("load", this.props.defer.callback);
         } else {
             this.props.defer.callback();
         }
         await Promise.all(this.props.loaders);
-        node.appendChild(script);
+        // Strict Mode can replay the mount before the loaders settle.
+        const node = this.container.current;
+        if (node && !this.inserted) {
+            this.inserted = true;
+            node.appendChild(script);
+        }
     }
 
 }

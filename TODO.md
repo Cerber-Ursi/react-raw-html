@@ -1,11 +1,9 @@
-# Open work
+# Library checklist
 
-## Unfinished rendering tests
+## Rendering tests
 
-Both cases in [test/HTMLComponent.test.tsx](test/HTMLComponent.test.tsx) currently check only that `#inner` exists.
-
-- [ ] **`should render entire page`** — Wait for the linked stylesheet to load, then verify that `.col-6` computes to `50px` inside the `100px` parent. Use a local stylesheet fixture so the assertion doesn't depend on a CDN.
-- [ ] **`should render raw HTML deeply`** — Check the link and nested image attributes, the span's text and inline styles, and the emphasized text inside `<b><i>…</i></b>`.
+- [x] **`should render entire page`** — [Verify](test/HTMLComponent.test.tsx) that `.col-6` computes to `50px` inside the `100px` parent after the [local stylesheet](test/fixtures/grid.css) loads.
+- [x] **`should render raw HTML deeply`** — Check the link and nested image attributes, the span's text and inline styles, and the emphasized text inside `<b><i>…</i></b>`.
 
 ## Earlier goal to clarify
 
@@ -13,6 +11,6 @@ Both cases in [test/HTMLComponent.test.tsx](test/HTMLComponent.test.tsx) current
 
 ## Update dependencies
 
-- [ ] **Support the latest stable React and React DOM.** React 19 removed both `findDOMNode` and `ReactDOM.render`. Use a ref for the placeholder in [Script.tsx](src/components/Script.tsx) and migrate the browser tests and [README example](README.md) to `createRoot` for modern React.
-- [ ] **Decide which older majors to support.** Evaluate React 18 alongside 19 before deciding on a minimum. The `react >= 16.0.0` peer range in [package.json](package.json) isn't evidence of compatibility: development uses 16.8.6. Test rendering, all four `onScript` modes, and inline/external script ordering on each supported major with matching React DOM. Align peer declarations and documentation with the results.
-- [ ] **Refresh the rest of the toolchain.** Review runtime dependencies, TypeScript, React types, browser test tooling, linting, and build scripts. Remove unused packages, update the lockfile, and verify the build, generated declarations, lint, and browser tests.
+- [x] **Support React and React DOM 19.** Use a ref for the placeholder in [Script.tsx](src/components/Script.tsx) and `createRoot` in modern browser tests and the [README example](README.md).
+- [x] **Decide which older majors to support.** Verified matching React/React DOM pairs 16.14.0, 17.0.2, 18.3.1, and 19.3.1 in Chromium and Firefox. See [AGENTS.md](AGENTS.md) for how to repeat the checks.
+- [x] **Refresh the toolchain.** Update TypeScript, React types, browser testing, linting, and build scripts. Verify the lockfile, audit, generated declarations, and packed package.

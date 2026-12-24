@@ -2,7 +2,7 @@
 /.idea/
 /test/
 /tsconfig.build.json
-/tslint.json
+/.husky/
 /.editorconfig
-/karma.conf.js
+/vitest.config.mts
 /tsconfig.json

@@ -1,1 +1,2 @@
-export { ScriptBehaviour, HTMLComponent, HTMLComponentProps } from "./components/HTMLComponent";
+export { HTMLComponent } from "./components/HTMLComponent";
+export type { HTMLComponentProps, ScriptBehaviour } from "./components/HTMLComponent";

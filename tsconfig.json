@@ -1,19 +1,14 @@
 {
     "compilerOptions": {
-        "target": "es6",
-        "lib": ["dom","dom.iterable","es6","es7"],
-        "module": "commonjs",
-        "jsx": "react",
-        "declaration": true,
-        "sourceMap": true,
-        "outDir": "./dist",
-        "downlevelIteration": true,
+        "target": "es2017",
+        "lib": ["dom", "dom.iterable", "esnext"],
+        "module": "preserve",
+        "jsx": "react-jsx",
         "strict": true,
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "noImplicitReturns": true,
-        "noFallthroughCasesInSwitch": true,
-        "moduleResolution": "node",
-        "esModuleInterop": true
-    }
+        "noFallthroughCasesInSwitch": true
+    },
+    "include": ["src", "test", "vitest.config.mts"]
 }

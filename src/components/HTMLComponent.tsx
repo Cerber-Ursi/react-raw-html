@@ -1,4 +1,5 @@
-import * as React from "react";
+import { Component, createElement, Fragment } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { unreachable } from "unreachable-ts";
 import { Script } from "./Script";
 
@@ -14,7 +15,7 @@ interface IDefer {
     promise: Promise<void>;
 }
 
-export class HTMLComponent extends React.Component<HTMLComponentProps> {
+export class HTMLComponent extends Component<HTMLComponentProps> {
 
     private scriptLoaders: IDefer[] = [];
 
@@ -22,9 +23,9 @@ export class HTMLComponent extends React.Component<HTMLComponentProps> {
         onScript: "asText",
     };
 
-    render() {
+    render(): ReactElement {
         this.scriptLoaders = [];
-        return <React.Fragment>{this.parseHTML()}</React.Fragment>;
+        return <Fragment>{this.parseHTML()}</Fragment>;
     }
 
     private parseHTML() {
@@ -33,7 +34,7 @@ export class HTMLComponent extends React.Component<HTMLComponentProps> {
         return Array.from(div.childNodes).map(this.mapChild);
     }
 
-    private mapChild = (child: ChildNode, index: number): React.ReactNode => {
+    private mapChild = (child: ChildNode, index: number): ReactNode => {
         if (child instanceof Element) {
             if (child instanceof HTMLScriptElement) {
                 return this.scriptRender(index, child);
@@ -43,7 +44,7 @@ export class HTMLComponent extends React.Component<HTMLComponentProps> {
                 case HTMLHtmlElement:
                 case HTMLHeadElement:
                 case HTMLBodyElement:
-                    childComponent = React.Fragment;
+                    childComponent = Fragment;
                     break;
                 case HTMLTitleElement:
                     return null; // don't use it at all
@@ -55,7 +56,7 @@ export class HTMLComponent extends React.Component<HTMLComponentProps> {
                 key: child.tagName + "-" + index,
                 ...this.mapAttributes(child),
             };
-            return React.createElement(childComponent, props);
+            return createElement(childComponent, props);
         } else if (child instanceof Text) {
             const text = child.textContent;
             return !text || text.trim() === "" ? null : text;
