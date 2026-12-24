@@ -1,6 +1,6 @@
 # Working in react-raw-html
 
-This repository is the source of the npm package `react-typescript-raw-html`, a browser-only React component for rendering trusted HTML. See [README.md](README.md) for consumer usage and the trust boundary.
+This repository is the source of the npm package `react-typescript-raw-html`, a browser-only React component for rendering trusted HTML. See [README.md](README.md) for consumer usage and the trust boundary, and [TODO.md](TODO.md) for unfinished work and dependency upgrades.
 
 ## Repository map
 
