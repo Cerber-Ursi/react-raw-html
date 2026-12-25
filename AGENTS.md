@@ -24,7 +24,9 @@ Edit TypeScript in `src/`, not the generated files in `dist/`. `dist/` is tracke
 
 ## React compatibility
 
-The package uses `react/jsx-runtime`, available from React 16.14 in the 16.x line. The development pair is React/React DOM 19. To check older runtimes, use a disposable copy with `yarn add --dev --exact react@16.14.0 react-dom@16.14.0` and `yarn test`; repeat with 17.0.2 and 18.3.1. Keep the main lockfile unchanged. Vitest aliases `react-dom/client` to [the legacy test adapter](test/legacyRoot.js) only for 16 and 17. React 18+ tests use the real `createRoot`.
+CI runs the Chromium and Firefox suite against matching React/React DOM pairs: 16.14.0, 17.0.2, 18.3.1, and the locked 19.x release. Only the locked job runs type checks, lint, and the `dist/` check. The older jobs test runtime compatibility, not older React type definitions.
+
+To reproduce an older job after the frozen install, run `yarn add --dev --exact --pure-lockfile --ignore-scripts react@16.14.0 react-dom@16.14.0` and `yarn test` in a disposable copy. This changes `package.json` in that copy, not `yarn.lock`. React 16.14 is the minimum because the package uses `react/jsx-runtime`. Vitest aliases `react-dom/client` to [the legacy test adapter](test/legacyRoot.js) only for 16 and 17. React 18+ tests use the real `createRoot`.
 
 ## Behavior to preserve and gaps to test
 

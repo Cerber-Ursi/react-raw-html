@@ -7,8 +7,18 @@ permissions:
 
 jobs:
   verify:
+    name: React ${{ matrix.react }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - react: '16.14.0'
+          - react: '17.0.2'
+          - react: '18.3.1'
+          - react: '19 (locked)'
+            locked: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -19,9 +29,16 @@ jobs:
           cache: yarn
       - name: Install dependencies
         run: corepack yarn install --frozen-lockfile
+      - name: Select matching React and React DOM runtimes
+        if: ${{ !matrix.locked }}
+        env:
+          REACT_VERSION: ${{ matrix.react }}
+        run: corepack yarn add --dev --exact --pure-lockfile --ignore-scripts "react@$REACT_VERSION" "react-dom@$REACT_VERSION"
       - name: Type-check and lint
+        if: matrix.locked
         run: corepack yarn run check
       - name: Build and verify committed dist
+        if: matrix.locked
         run: |
           corepack yarn build
           changes=$(git status --porcelain --untracked-files=all -- dist/)
